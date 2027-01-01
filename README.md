@@ -29,77 +29,14 @@ To use, simply enable the module, open the feaat section editor, and add whateve
 <img width="1207" height="734" alt="image" src="https://github.com/user-attachments/assets/6da2c18b-a4d4-44c7-81a6-ac4b31e5a437" />
 Unfortunately due to limitations of Foundry, this module can't run its cleanup code when the module is disabled. To get rid of these sections, you have two options:
 - re-enable the module, delete the relevant sections in the module's settings, then disable the module again
-- run the following code as a script macro (this only works for the old sections created prior to version 0.1.0)
+- run the following code as a script macro
 
 ```javascript
-const campaignFeatSections = game.settings.get(game.system.id, "campaignFeatSections");
-
-  if (
-    campaignFeatSections &&
-    campaignFeatSections.find((section) => section.id === "ancestryParagon")
-  ) {
-    campaignFeatSections.splice(
-      campaignFeatSections.findIndex((section) => section.id === "ancestryParagon"),
-      1,
-    );
-    await game.settings.set(game.system.id, "campaignFeatSections", campaignFeatSections);
-  }
-
-  if (
-    campaignFeatSections &&
-    campaignFeatSections.find(
-      (section) => section.id === "skillParagon",
-    )
-  ) {
-    campaignFeatSections.splice(
-      campaignFeatSections.findIndex(
-        (section) => section.id === "skillParagon",
-      ),
-      1,
-    );
-    await game.settings.set(game.system.id, "campaignFeatSections", campaignFeatSections);
-  }
-
-  if (
-    campaignFeatSections &&
-    campaignFeatSections.find(
-      (section) => section.id === "magaambyaBranches",
-    )
-  ) {
-    campaignFeatSections.splice(
-      campaignFeatSections.findIndex(
-        (section) => section.id === "magaambyaBranches",
-      ),
-      1,
-    );
-    campaignFeatSections.splice(
-      campaignFeatSections.findIndex(
-        (section) => section.id === "magaambyaBenefits",
-      ),
-      1,
-    );
-    campaignFeatSections.splice(
-      campaignFeatSections.findIndex(
-        (section) => section.id === "magaambyaBenefitsSecondary",
-      ),
-      1,
-    );
-    
-    await game.settings.set(game.system.id, "campaignFeatSections", campaignFeatSections);
-  }
-
-  if (
-    campaignFeatSections &&
-    campaignFeatSections.find(
-      (section) => section.id === "custom",
-    )
-  ) {
-    campaignFeatSections.splice(
-      campaignFeatSections.findIndex(
-        (section) => section.id === "custom",
-      ),
-      1,
-    );
-    await game.settings.set(game.system.id, "campaignFeatSections", campaignFeatSections);
-  }
+const legacy = ["ancestryParagon", "skillParagon", "magaambyaBranches", "magaambyaBenefits", "magaambyaBenefitsSecondary", "custom"];
+const sections = game.settings.get(game.system.id, "campaignFeatSections");
+await game.settings.set(
+  game.system.id,
+  "campaignFeatSections",
+  sections.filter((s) => !legacy.includes(s.id) && !s.id.startsWith("pf2e-sf2e-extra-feat-slots-"))
+);
 ```
