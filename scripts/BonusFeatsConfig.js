@@ -3,6 +3,22 @@ const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
 const SLOTS_HINT = "Leaving this blank will not populate level based slots into the section. Otherwise, it expects a comma separated list. Entering the same number more than once will add additional slots at that level. Ex: 1, 1, 5, 7";
 
+const ALL_LEVELS = Array.fromRange(20, 1);
+
+const PRESETS = {
+    ancestryParagon: [
+        { suffix: "ancestry-paragon", label: "ancestryParagon.label", supported: ["ancestry"], levels: [1, 3, 7, 11, 15, 19] }
+    ],
+    skillParagon: [
+        { suffix: "skill-paragon", label: "skillParagon.label", supported: ["bonus"], levels: [1] }
+    ],
+    magaambyaBenefits: [
+        { suffix: "magaambya-branches", label: "magaambyaBenefits.categories.branchLabel", supported: ["bonus"], levels: [1] },
+        { suffix: "magaambya-benefits", label: "magaambyaBenefits.categories.benefitsLabel", supported: ["bonus"], levels: ALL_LEVELS },
+        { suffix: "magaambya-benefits-secondary", label: "magaambyaBenefits.categories.benefitsLabelSecondary", supported: ["bonus"], levels: ALL_LEVELS.filter((n) => n % 2 === 0) }
+    ]
+};
+
 export class BonusFeatsConfig extends HandlebarsApplicationMixin(ApplicationV2) {
     constructor(object, options) {
         super(object, options);
@@ -43,54 +59,19 @@ export class BonusFeatsConfig extends HandlebarsApplicationMixin(ApplicationV2) 
         return context;
     }
 
-    static async addPreset(event) {
-        const presetToAdd = document.getElementById("sectionPresets").value;
-        const toSlots = levels => levels.map(level => ({ id: foundry.utils.randomID(), level }));
-
-        if(presetToAdd === "ancestryParagon") {
-            let newSection = {
-                id: "pf2e-sf2e-extra-feat-slots-ancestry-paragon",
-                label: game.i18n.localize("pf2e-sf2e-extra-feat-slots.SETTINGS.ancestryParagon.label"),
-                supported: ["ancestry"],
-                slots: toSlots([1, 3, 7, 11, 15, 19])
-            };
-            this.featSections.push(newSection);
-            this.render(true);
+    static addPreset() {
+        const key = this.element.querySelector("#sectionPresets").value;
+        for (const preset of PRESETS[key] ?? []) {
+            const id = `${MODULE_ID}-${preset.suffix}`;
+            if (this.featSections.some((s) => s.id === id)) continue;
+            this.featSections.push({
+                id,
+                label: game.i18n.localize(`${MODULE_ID}.SETTINGS.${preset.label}`),
+                supported: preset.supported,
+                slots: preset.levels.map((level) => ({ id: foundry.utils.randomID(), level }))
+            });
         }
-        if(presetToAdd === "skillParagon") {
-            let newSection = {
-                id: "pf2e-sf2e-extra-feat-slots-skill-paragon",
-                label: game.i18n.localize("pf2e-sf2e-extra-feat-slots.SETTINGS.skillParagon.label"),
-                supported: ["bonus"],
-                slots: toSlots([1])
-            };
-            this.featSections.push(newSection);
-            this.render(true);
-        }
-        if(presetToAdd === "magaambyaBenefits") {
-            let newSection1 = {
-                id: "pf2e-sf2e-extra-feat-slots-magaambya-branches",
-                label: game.i18n.localize("pf2e-sf2e-extra-feat-slots.SETTINGS.magaambyaBenefits.categories.branchLabel"),
-                supported: ["bonus"],
-                slots: toSlots([1])
-            };
-            let newSection2 = {
-                id: "pf2e-sf2e-extra-feat-slots-magaambya-benefits",
-                label: game.i18n.localize("pf2e-sf2e-extra-feat-slots.SETTINGS.magaambyaBenefits.categories.benefitsLabel"),
-                supported: ["bonus"],
-                slots: toSlots([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20])
-            };
-            let newSection3 = {
-                id: "pf2e-sf2e-extra-feat-slots-magaambya-benefits-secondary",
-                label: game.i18n.localize("pf2e-sf2e-extra-feat-slots.SETTINGS.magaambyaBenefits.categories.benefitsLabelSecondary"),
-                supported: ["bonus"],
-                slots: toSlots([2, 4, 6, 8, 10, 12, 14, 16, 18, 20])
-            };
-            this.featSections.push(newSection1);
-            this.featSections.push(newSection2);
-            this.featSections.push(newSection3);
-            this.render(true);
-        }
+        this.render();
     }
 
     static addFeatSection() {

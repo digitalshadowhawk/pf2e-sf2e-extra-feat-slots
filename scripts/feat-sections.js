@@ -17,7 +17,7 @@ export async function updateCustomFeats() {
     .map((s) => byId.get(s.id) ?? s);
 
   const keptIds = new Set(kept.map((s) => s.id));
-  const next = [...kept, ...custom.filter((s) => !keptIds.has(s.id))];
+  const next = [...kept, ...[...byId.values()].filter((s) => !keptIds.has(s.id))];
 
   if (JSON.stringify(next) !== JSON.stringify(current)) {
     await game.settings.set(game.system.id, "campaignFeatSections", next);
