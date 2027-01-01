@@ -1,5 +1,4 @@
-import { updateCustomFeats } from "./module.js";
-import { MODULE_ID } from "./settings.js";
+import { MODULE_ID, updateCustomFeats } from "./feat-sections.js";
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
 export class BonusFeatsConfig extends HandlebarsApplicationMixin(ApplicationV2) {
@@ -190,97 +189,9 @@ export class BonusFeatsConfig extends HandlebarsApplicationMixin(ApplicationV2) 
         this.render(true);
     }
 
-    static async removeOldFeatSections() {
-        
-        
-        const ancestryParagon = game.settings.get(MODULE_ID, "ancestryParagon");
-        const skillParagon = game.settings.get(MODULE_ID, "skillParagon");
-        const magaambyaBenefits = game.settings.get(MODULE_ID, "magaambyaBenefits");
-        const custom = game.settings.get(MODULE_ID, "custom");
-        const campaignFeatSections = game.settings.get(game.system.id, "campaignFeatSections");
-
-  // ... or remove it if disabled.
-  if (
-    campaignFeatSections &&
-    ancestryParagon &&
-    campaignFeatSections.find((section) => section.id === "ancestryParagon")
-  ) {
-    game.settings.set(MODULE_ID, "ancestryParagon", false);
-    campaignFeatSections.splice(
-      campaignFeatSections.findIndex((section) => section.id === "ancestryParagon"),
-      1,
-    );
-    await game.settings.set(game.system.id, "campaignFeatSections", campaignFeatSections);
-  }
-
-  if (
-    campaignFeatSections &&
-    skillParagon &&
-    campaignFeatSections.find(
-      (section) => section.id === "skillParagon",
-    )
-  ) {
-    game.settings.set(MODULE_ID, "skillParagon", false);
-    campaignFeatSections.splice(
-      campaignFeatSections.findIndex(
-        (section) => section.id === "skillParagon",
-      ),
-      1,
-    );
-    await game.settings.set(game.system.id, "campaignFeatSections", campaignFeatSections);
-  }
-
-  if (
-    campaignFeatSections &&
-    magaambyaBenefits &&
-    campaignFeatSections.find(
-      (section) => section.id === "magaambyaBranches",
-    )
-  ) {
-    game.settings.set(MODULE_ID, "magaambyaBenefits", false);
-    campaignFeatSections.splice(
-      campaignFeatSections.findIndex(
-        (section) => section.id === "magaambyaBranches",
-      ),
-      1,
-    );
-    campaignFeatSections.splice(
-      campaignFeatSections.findIndex(
-        (section) => section.id === "magaambyaBenefits",
-      ),
-      1,
-    );
-    campaignFeatSections.splice(
-      campaignFeatSections.findIndex(
-        (section) => section.id === "magaambyaBenefitsSecondary",
-      ),
-      1,
-    );
-
-  if (
-    campaignFeatSections &&
-    custom &&
-    campaignFeatSections.find(
-      (section) => section.id === "custom",
-    )
-  ) {
-    game.settings.set(MODULE_ID, "custom", false);
-    campaignFeatSections.splice(
-      campaignFeatSections.findIndex(
-        (section) => section.id === "custom",
-      ),
-      1,
-    );
-    await game.settings.set(game.system.id, "campaignFeatSections", campaignFeatSections);
-  }
-    
-    await game.settings.set(game.system.id, "campaignFeatSections", campaignFeatSections);
-  }
-    }
-
     static async saveFeatSections(event) {
         await game.settings.set(MODULE_ID, "customFeatSections", this.featSections); 
-        updateCustomFeats();
+        await updateCustomFeats();
         ui.notifications.notify("Feat sections updated. Changes should be visible on all sheets immediately.");
         this.close();
     }
