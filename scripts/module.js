@@ -1,13 +1,12 @@
 import { MODULE_ID, updateCustomFeats } from "./feat-sections.js";
 import { registerSettings } from "./settings.js";
 
-Hooks.once('init', registerSettings);
+Hooks.once("init", () => {
+  registerSettings();
+  game.modules.get(MODULE_ID).api = { generateSkillParagonFeat };
+});
 
 Hooks.once("ready", updateCustomFeats);
-
-window['pf2e-sf2e-extra-feat-slots'] = {
-  generateSkillParagonFeat: generateSkillParagonFeat
-}
 
 const FEAT_PACKS = [
   [() => game.system.id === "pf2e", "pf2e.feats-srd"],
