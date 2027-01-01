@@ -1,6 +1,8 @@
 import { MODULE_ID, updateCustomFeats } from "./feat-sections.js";
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
+const SLOTS_HINT = "Leaving this blank will not populate level based slots into the section. Otherwise, it expects a comma separated list. Entering the same number more than once will add additional slots at that level. Ex: 1, 1, 5, 7";
+
 export class BonusFeatsConfig extends HandlebarsApplicationMixin(ApplicationV2) {
     constructor(object, options) {
         super(object, options);
@@ -91,102 +93,68 @@ export class BonusFeatsConfig extends HandlebarsApplicationMixin(ApplicationV2) 
         }
     }
 
-    static async addFeatSection(event) {
-        const labelField = new foundry.data.fields.StringField({label: "Section Label", initial: "New Section", required: true}).toFormGroup({},{name:"label"}).outerHTML;      
-        
-        const featTypeOptions = Object.keys(CONFIG.PF2E.featCategories).map(key => ({value:key, label:game.i18n.localize(CONFIG.PF2E.featCategories[key]), selected: false}));
-        const typeCheckboxes = foundry.applications.fields.createMultiSelectInput({type: "checkboxes", name: "supported", options: featTypeOptions });
-        const supportedField = foundry.applications.fields.createFormGroup({label: "Allowed Feat Types", input: typeCheckboxes}).outerHTML;
-        
-        const slotsHint = "Leaving this blank will not populate level based slots into the section. Otherwise, it expects a comma separated list. Entering the same number more than once will add additional slots at that level. Ex: 1, 1, 5, 7";
-        const slotsField = new foundry.data.fields.StringField({label: "Grant At Levels", hint: slotsHint}).toFormGroup({},{name:"slots"}).outerHTML;
-        let content = labelField + supportedField + slotsField;
+    static addFeatSection() {
+        return this.#sectionDialog();
+    }
 
-        foundry.applications.api.DialogV2.wait({
+    static editFeatSection(event, target) {
+        return this.#sectionDialog(this.featSections.find((s) => s.id === target.dataset.sectionId));
+    }
+
+    static removeFeatSection(event, target) {
+        this.featSections = this.featSections.filter((s) => s.id !== target.dataset.sectionId);
+        this.render();
+    }
+
+    async #sectionDialog(section = null) {
+        const { fields } = foundry.applications;
+        const { StringField } = foundry.data.fields;
+        const id = section?.id ?? `${MODULE_ID}-${foundry.utils.randomID()}`;
+
+        const labelField = new StringField({ label: "Section Label", required: true })
+            .toFormGroup({}, { name: "label", value: section?.label ?? "New Section" }).outerHTML;
+
+        const options = Object.entries(CONFIG.PF2E.featCategories).map(([value, key]) => ({
+            value,
+            label: game.i18n.localize(key),
+            selected: section?.supported?.includes(value) ?? false
+        }));
+        const supportedField = fields.createFormGroup({
+            label: "Allowed Feat Types",
+            input: fields.createMultiSelectInput({ type: "checkboxes", name: "supported", options })
+        }).outerHTML;
+
+        const slotsField = new StringField({ label: "Grant At Levels", hint: SLOTS_HINT })
+            .toFormGroup({}, { name: "slots", value: section?.slots.map((s) => s.level).join(", ") ?? "" }).outerHTML;
+
+        const data = await foundry.applications.api.DialogV2.wait({
             id: "pf2e-sf2e-extra-feat-slots-add-section-dialog",
-            window: {
-                title: `Add Section`,
-            },
-            position: {
-                width: 600
-            },
-            content,
+            window: { title: section ? "Edit Section" : "Add Section" },
+            position: { width: 600 },
+            content: labelField + supportedField + slotsField,
             buttons: [{
-                action: "automatic",
-                label: "Add",
-                icon: "fa-regular fa-plus",
-                callback: async (event, button) => {
-                    const data = new foundry.applications.ux.FormDataExtended(button.form).object;
-                    const newID = "pf2e-sf2e-extra-feat-slots-" + foundry.utils.randomID()
-                    
-                    let newSection = {
-                        id: newID,
-                        label: data.label || "Custom Feat Section",
-                        supported: !data.supported ? [] : data.supported,
-                        slots: !data.slots ? [] : data.slots.split(/,\s*/).map(Number).sort(function(a, b) {return a - b;}).map(level => ({ id: newID + "-" + foundry.utils.randomID(), level }))
-                    };
-
-                    this.featSections.push(newSection);
-                    this.render(true);
-                },
-                default: false
+                action: "save",
+                label: section ? "Edit" : "Add",
+                icon: section ? "fa-regular fa-pencil" : "fa-regular fa-plus",
+                default: true,
+                callback: (event, button) => new foundry.applications.ux.FormDataExtended(button.form).object
             }],
+            rejectClose: false
         });
-    }
+        if (!data) return;
 
-    static async editFeatSection(event) {
-        const sectionIdToEdit = event.target.dataset.sectionId;
-        let sectionToEdit = foundry.utils.duplicate(this.featSections.filter(s => s.id === sectionIdToEdit)[0]);
-        
-        const labelField = new foundry.data.fields.StringField({label: "Section Label", initial: sectionToEdit.label, required: true}).toFormGroup({},{name:"label"}).outerHTML;      
-        
-        const featTypeOptions = Object.keys(CONFIG.PF2E.featCategories).map(key => ({value:key, label:game.i18n.localize(CONFIG.PF2E.featCategories[key]), selected: sectionToEdit.supported.includes(key)}));
-        const typeCheckboxes = foundry.applications.fields.createMultiSelectInput({type: "checkboxes", name: "supported", options: featTypeOptions });
-        const supportedField = foundry.applications.fields.createFormGroup({label: "Allowed Feat Types", input: typeCheckboxes}).outerHTML;
-        
-        const slotsHint = "Leaving this blank will not populate level based slots into the section. Otherwise, it expects a comma separated list. Entering the same number more than once will add additional slots at that level. Ex: 1, 1, 5, 7";
-        const slotsField = new foundry.data.fields.StringField({label: "Grant At Levels", hint: slotsHint, initial: sectionToEdit.slots.map(s => s.level)}).toFormGroup({},{name:"slots"}).outerHTML;
-        let content = labelField + supportedField + slotsField;
+        const levels = data.slots ? data.slots.split(/,\s*/).map(Number).sort((a, b) => a - b) : [];
+        const updated = {
+            id,
+            label: data.label || "Custom Feat Section",
+            supported: data.supported || [],
+            slots: levels.map((level) => ({ id: `${id}-${foundry.utils.randomID()}`, level }))
+        };
 
-        foundry.applications.api.DialogV2.wait({
-            id: "pf2e-sf2e-extra-feat-slots-edit-section-dialog",
-            window: {
-                title: `Edit Section`,
-            },
-            position: {
-                width: 600
-            },
-            content,
-            buttons: [{
-                action: "automatic",
-                label: "Edit",
-                icon: "fa-regular fa-pencil",
-                callback: async (event, button) => {
-                    const data = new foundry.applications.ux.FormDataExtended(button.form).object;
-                    
-                    let newSection = {
-                        id: sectionIdToEdit,
-                        label: data.label || "Custom Feat Section",
-                        supported: !data.supported ? [] : data.supported,
-                        slots: !data.slots ? [] : data.slots.split(/,\s*/).map(Number).sort(function(a, b) {return a - b;}).map(level => ({ id: sectionToEdit + "-" + foundry.utils.randomID(), level }))
-                    };
-
-                    const idx = this.featSections.findIndex(s => s.id === sectionIdToEdit);
-                    if(idx === -1) return;
-                    this.featSections[idx] = newSection;
-                    this.render(true);
-                },
-                default: false
-            }],
-        });
-    }
-
-    static removeFeatSection(event) {
-        let sectionIdToRemove = event.target.dataset.sectionId;
-        this.featSections = this.featSections.filter( (section) => {
-            return section.id !== sectionIdToRemove;
-        });
-        this.render(true);
+        const idx = this.featSections.findIndex((s) => s.id === id);
+        if (idx === -1) this.featSections.push(updated);
+        else this.featSections[idx] = updated;
+        this.render();
     }
 
     static async saveFeatSections(event) {
