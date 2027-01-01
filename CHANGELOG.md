@@ -10,7 +10,8 @@
 - Merged add and edit dialogs for custom feat sections
 - Condensed presets to avoid repeat code
 - Refined matching logic for prerequisite skills
-- Updated API access format 
+- Updated API access format
+- Updated removal macro listed in README.md  
 
 ## 0.2.4
 - Fixed Skill Paragon feat generation logic
