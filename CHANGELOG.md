@@ -1,9 +1,16 @@
 # Changelog
 
-## Unreleased
+## 0.3.0
 - Standardized repo layout and release workflow
 - Compendium pack source moved to `packs/_source/`
 - Removed the unused `scripts/lib/lib.js` entry and the duplicate SCSS stylesheet
+- Updated License
+- Removed legacy settings from pre-0.1.0
+- Fixed circular import
+- Merged add and edit dialogs for custom feat sections
+- Condensed presets to avoid repeat code
+- Refined matching logic for prerequisite skills
+- Updated API access format 
 
 ## 0.2.4
 - Fixed Skill Paragon feat generation logic
